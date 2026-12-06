@@ -11,19 +11,78 @@ interface SendRequestBody {
   forceDemo?: boolean;
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
+const MAX_PDF_BASE64_LENGTH = Math.ceil((MAX_PDF_BYTES * 4) / 3) + 4;
+const GENERIC_SEND_ERROR = 'Gagal mengirim email. Silakan coba lagi.';
+
 export async function POST(req: NextRequest) {
+  let body: SendRequestBody;
+
   try {
-    const body = (await req.json()) as SendRequestBody;
+    body = (await req.json()) as SendRequestBody;
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: 'Format permintaan tidak valid.' },
+      { status: 400 }
+    );
+  }
+
+  if (!body || typeof body !== 'object') {
+    return NextResponse.json(
+      { ok: false, error: 'Format permintaan tidak valid.' },
+      { status: 400 }
+    );
+  }
+
+  try {
     const { to, recipientName, subject, message, pdfBase64, fileName, forceDemo } = body;
 
-    if (!to || !recipientName || !pdfBase64) {
+    if (
+      typeof to !== 'string' ||
+      typeof recipientName !== 'string' ||
+      typeof pdfBase64 !== 'string' ||
+      !to.trim() ||
+      !recipientName.trim() ||
+      !pdfBase64
+    ) {
       return NextResponse.json(
         { ok: false, error: 'Data penerima atau PDF tidak lengkap.' },
         { status: 400 }
       );
     }
 
-    const isDemoForced = forceDemo === true || process.env.DEMO_MODE === 'true';
+    const recipient = to.trim();
+    if (!EMAIL_PATTERN.test(recipient)) {
+      return NextResponse.json(
+        { ok: false, error: 'Alamat email penerima tidak valid.' },
+        { status: 400 }
+      );
+    }
+
+    if (pdfBase64.length > MAX_PDF_BASE64_LENGTH) {
+      return NextResponse.json(
+        { ok: false, error: 'Lampiran PDF melebihi batas 10 MB.' },
+        { status: 413 }
+      );
+    }
+
+    const pdfBuffer = Buffer.from(pdfBase64, 'base64');
+    if (
+      pdfBuffer.length === 0 ||
+      pdfBuffer.length > MAX_PDF_BYTES ||
+      pdfBuffer.subarray(0, 5).toString('latin1') !== '%PDF-'
+    ) {
+      return NextResponse.json(
+        { ok: false, error: 'Lampiran PDF tidak valid.' },
+        { status: 400 }
+      );
+    }
+
+    // Pengiriman sungguhan hanya aktif bila server secara eksplisit
+    // menetapkan DEMO_MODE=false. Env kosong/tidak diset = simulasi aman.
+    const realSendEnabled = process.env.DEMO_MODE === 'false';
+    const isDemoForced = forceDemo === true || !realSendEnabled;
     const provider = (process.env.MAIL_PROVIDER || '').toLowerCase();
 
     if (isDemoForced || !provider) {
@@ -31,22 +90,28 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         ok: true,
         mode: 'demo',
-        message: `Simulasi terkirim ke ${to} (belum ada konfigurasi SMTP/Resend).`,
+        message: `Simulasi terkirim ke ${recipient} (mode demo aktif).`,
       });
     }
 
-    const pdfBuffer = Buffer.from(pdfBase64, 'base64');
-    const resolvedSubject = subject || 'Sertifikat Partisipasi Seminar';
+    const resolvedSubject =
+      typeof subject === 'string' && subject.trim()
+        ? subject
+        : 'Sertifikat Partisipasi Seminar';
     const resolvedMessage =
-      message ||
-      `Halo ${recipientName},\n\nTerima kasih telah berpartisipasi. Terlampir sertifikat Anda.`;
+      typeof message === 'string' && message.trim()
+        ? message
+        : `Halo ${recipientName},\n\nTerima kasih telah berpartisipasi. Terlampir sertifikat Anda.`;
+    const attachmentName =
+      typeof fileName === 'string' && fileName.trim() ? fileName : 'Sertifikat.pdf';
 
     if (provider === 'resend') {
       const apiKey = process.env.RESEND_API_KEY;
       const from = process.env.MAIL_FROM;
       if (!apiKey || !from) {
+        console.error('[send-certificate] Konfigurasi Resend belum lengkap.');
         return NextResponse.json(
-          { ok: false, error: 'RESEND_API_KEY atau MAIL_FROM belum diatur di .env.local.' },
+          { ok: false, error: GENERIC_SEND_ERROR },
           { status: 500 }
         );
       }
@@ -59,12 +124,12 @@ export async function POST(req: NextRequest) {
         },
         body: JSON.stringify({
           from,
-          to: [to],
+          to: [recipient],
           subject: resolvedSubject,
           text: resolvedMessage,
           attachments: [
             {
-              filename: fileName || 'Sertifikat.pdf',
+              filename: attachmentName,
               content: pdfBase64,
             },
           ],
@@ -73,8 +138,9 @@ export async function POST(req: NextRequest) {
 
       if (!res.ok) {
         const errText = await res.text();
+        console.error('[send-certificate] Resend gagal:', res.status, errText);
         return NextResponse.json(
-          { ok: false, error: `Resend gagal: ${errText}` },
+          { ok: false, error: GENERIC_SEND_ERROR },
           { status: 502 }
         );
       }
@@ -82,7 +148,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         ok: true,
         mode: 'resend',
-        message: `Terkirim ke ${to}`,
+        message: `Terkirim ke ${recipient}`,
       });
     }
 
@@ -94,8 +160,9 @@ export async function POST(req: NextRequest) {
       const from = process.env.MAIL_FROM || user;
 
       if (!host || !user || !pass || !from) {
+        console.error('[send-certificate] Konfigurasi SMTP belum lengkap.');
         return NextResponse.json(
-          { ok: false, error: 'Konfigurasi SMTP belum lengkap di .env.local.' },
+          { ok: false, error: GENERIC_SEND_ERROR },
           { status: 500 }
         );
       }
@@ -104,17 +171,19 @@ export async function POST(req: NextRequest) {
         host,
         port,
         secure: port === 465,
+        requireTLS: true,
         auth: { user, pass },
+        tls: { minVersion: 'TLSv1.2' },
       });
 
       await transporter.sendMail({
         from,
-        to,
+        to: recipient,
         subject: resolvedSubject,
         text: resolvedMessage,
         attachments: [
           {
-            filename: fileName || 'Sertifikat.pdf',
+            filename: attachmentName,
             content: pdfBuffer,
             contentType: 'application/pdf',
           },
@@ -124,16 +193,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({
         ok: true,
         mode: 'smtp',
-        message: `Terkirim ke ${to}`,
+        message: `Terkirim ke ${recipient}`,
       });
     }
 
+    console.error('[send-certificate] Provider email tidak dikenal:', provider);
     return NextResponse.json(
-      { ok: false, error: `Provider email tidak dikenal: ${provider}` },
-      { status: 400 }
+      { ok: false, error: GENERIC_SEND_ERROR },
+      { status: 500 }
     );
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Kesalahan tak terduga';
-    return NextResponse.json({ ok: false, error: msg }, { status: 500 });
+    console.error('[send-certificate] Gagal memproses permintaan:', err);
+    return NextResponse.json(
+      { ok: false, error: GENERIC_SEND_ERROR },
+      { status: 500 }
+    );
   }
 }
