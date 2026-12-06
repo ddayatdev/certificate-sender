@@ -11,7 +11,8 @@ interface SendRequestBody {
   forceDemo?: boolean;
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_PATTERN =
+  /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
 const MAX_PDF_BYTES = 10 * 1024 * 1024;
 const MAX_PDF_BASE64_LENGTH = Math.ceil((MAX_PDF_BYTES * 4) / 3) + 4;
 const GENERIC_SEND_ERROR = 'Gagal mengirim email. Silakan coba lagi.';
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
     }
 
     const recipient = to.trim();
-    if (!EMAIL_PATTERN.test(recipient)) {
+    if (recipient.length > 254 || !EMAIL_PATTERN.test(recipient)) {
       return NextResponse.json(
         { ok: false, error: 'Alamat email penerima tidak valid.' },
         { status: 400 }

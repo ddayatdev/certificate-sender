@@ -23,6 +23,7 @@
 - [x] Merombak tampilan: `tailwind.config.ts` + `postcss.config.mjs`, panel pengaturan kiri (`RailSection`, `FilePick`), lembar pratinjau dengan zona seret-lepas, saklar `ModeSwitch` (Simulasi / Kirim sungguhan), progres batch, filter status di `DispatchQueueTable`
 - [x] Verifikasi hasil rombak: `tsc --noEmit` dan `next build` lolos
 - [x] Hardening endpoint kirim: default simulasi (`DEMO_MODE` eksplisit), `requireTLS` SMTP, validasi email/PDF, dan pesan error generik
+- [x] Menerapkan patch keamanan dependensi (Next.js 15.5.29)
 - [ ] Uji visual hasil rombak di browser dengan data Seminar 1 (template, nama terpanjang, mode Kirim sungguhan)
 
 ## Fase 4: Stress-Test Data Seminar 1, Demo & Penawaran Fee
