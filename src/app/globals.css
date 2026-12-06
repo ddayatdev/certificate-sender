@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #e8ecf1;
+  }
+
+  body {
+    @apply min-h-screen bg-desk font-ui text-ink antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid #2b4a78;
+    outline-offset: 2px;
+  }
+
+  input[type='range'] {
+    @apply h-5 w-full cursor-pointer accent-ink;
+  }
+}
+
+@layer components {
+  .field {
+    @apply w-full rounded-md border border-rule bg-white px-2.5 py-1.5 text-sm text-ink placeholder:text-mute focus:border-ink-soft;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
+  .btn-primary {
+    @apply bg-ink text-white hover:bg-ink-soft;
+  }
+
+  .btn-quiet {
+    @apply border border-rule bg-white text-ink hover:bg-paper;
+  }
+
+  /* Tanda potong di pojok lembar pratinjau */
+  .mark {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border: 0 solid #5b6b80;
+    pointer-events: none;
+  }
+  .mark-tl {
+    top: -12px;
+    left: -12px;
+    border-top-width: 1px;
+    border-left-width: 1px;
+  }
+  .mark-tr {
+    top: -12px;
+    right: -12px;
+    border-top-width: 1px;
+    border-right-width: 1px;
+  }
+  .mark-bl {
+    bottom: -12px;
+    left: -12px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+  }
+  .mark-br {
+    bottom: -12px;
+    right: -12px;
+    border-bottom-width: 1px;
+    border-right-width: 1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
