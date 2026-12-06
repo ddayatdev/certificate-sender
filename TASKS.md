@@ -6,6 +6,7 @@
 - [x] Menulis rencana eksekusi & deployment di `docs/EXECUTION_PLAN.md` dan `docs/DEPLOYMENT_AND_TUNNEL.md`
 - [x] Membuat `package.json` dan `.env.example` dengan dependensi (`pdf-lib`, `@pdf-lib/fontkit`, `xlsx`, `jszip`, `nodemailer`)
 - [ ] Menjalankan `npm install` dan menyiapkan font `.ttf` di `public/fonts/` serta aset template uji coba
+- [x] Menyiapkan repository Git dan push awal ke GitHub (`ddayatdev/certificate-sender`)
 
 ## Fase 2: Logika Data & Generator PDF
 - [x] Membuat `src/lib/text-formatter.ts` (trim spasi, opsi *Title Case*, identifikasi nama terpanjang)
