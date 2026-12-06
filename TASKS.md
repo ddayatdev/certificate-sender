@@ -29,4 +29,5 @@
 ## Fase 4: Stress-Test Data Seminar 1, Demo & Penawaran Fee
 - [ ] Uji coba menggunakan `REGISTRASI SEMINAR 1 RESPONDEN.xlsx` (cek duplikasi, 3 email invalid, dan nama `Cantika Agustin Herintoko Putri`)
 - [ ] Menjalankan demo di `localhost` (dan/atau Cloudflare Tunnel) serta deploy versi portofolio ke Vercel
+- [x] Deploy produksi ke Vercel dalam mode demo: https://certificate-sender-ten.vercel.app
 - [ ] Menyampaikan demo terlebih dahulu kepada Furqon, lalu membahas penawaran fee paket 2 seminar (target Rp500.000, batas bawah Rp400.000)
